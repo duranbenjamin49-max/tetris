@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TETRIS // CIBERPUNK</title>
+
+<!-- Bootstrap 5 CDN -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-void:      #05060d;
+    --bg-panel:     #0c1020;
+    --grid-line:    #1a2140;
+    --neon-cyan:    #00fff2;
+    --neon-magenta: #ff2fd0;
+    --neon-yellow:  #f9f002;
+    --neon-purple:  #8b2fff;
+    --text-bright:  #eef2ff;
+    --danger:       #ff2f4e;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    height: 100%;
+    background: var(--bg-void);
+    color: var(--text-bright);
+    font-family: 'Share Tech Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  body{
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(139,47,255,0.18), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(0,255,242,0.12), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px);
+    min-height: 100vh;
+    padding-bottom: 2rem;
+  }
+
+  .display-font{
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  /* ---------- Header / Signature glitch title ---------- */
+  .arcade-header{
+    text-align: center;
+    padding: 1.4rem 0 0.6rem;
+    position: relative;
+  }
+
+  .glitch-title{
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.8rem, 6vw, 3.2rem);
+    letter-spacing: 0.35rem;
+    color: var(--text-bright);
+    text-shadow:
+      0 0 6px var(--neon-cyan),
+      0 0 18px var(--neon-cyan),
+      0 0 2px #fff;
+    position: relative;
+    display: inline-block;
+    margin: 0;
+    animation: flicker 5s infinite;
+  }
+
+  .glitch-title::before,
+  .glitch-title::after{
+    content: 'TETRIS_CIBERPUNK';
+    position: absolute;
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+  .glitch-title::before{
+    color: var(--neon-magenta);
+    clip-path: polygon(0 0, 100% 0, 100% 40%, 0 40%);
+    transform: translate(-2px, -1px);
+    animation: glitch-top 3.2s infinite linear;
+  }
+  .glitch-title::after{
+    color: var(--neon-cyan);
+    clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%);
+    transform: translate(2px, 1px);
+    animation: glitch-bottom 2.6s infinite linear;
+  }
+
+  @keyframes glitch-top{
+    0%, 92%, 100% { transform: translate(-2px, -1px); }
+    93% { transform: translate(3px, -1px); }
+    95% { transform: translate(-4px, 1px); }
+    97% { transform: translate(2px, 2px); }
+  }
+  @keyframes glitch-bottom{
+    0%, 90%, 100% { transform: translate(2px, 1px); }
+    91% { transform: translate(-3px, 1px); }
+    94% { transform: translate(4px, -1px); }
+    96% { transform: translate(-2px, -2px); }
+  }
+  @keyframes flicker{
+    0%, 96%, 100% { opacity: 1; }
+    97% { opacity: 0.82; }
+    98% { opacity: 1; }
+    99% { opacity: 0.9; }
+  }
+
+  .subtitle{
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--neon-magenta);
+    letter-spacing: 0.2rem;
+    font-size: 0.85rem;
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .glitch-title, .glitch-title::before, .glitch-title::after{ animation: none; }
+  }
+
+  /* ---------- Panels ---------- */
+  .panel{
+    background: linear-gradient(180deg, rgba(16,20,40,0.9), rgba(9,11,22,0.95));
+    border: 1px solid var(--grid-line);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(0,255,242,0.05), 0 0 24px rgba(139,47,255,0.08) inset;
+    padding: 0.9rem 1rem;
+  }
+
+  .panel-title{
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.15rem;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--grid-line);
+    padding-bottom: 0.35rem;
+  }
+
+  .stat-value{
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-bright);
+    text-shadow: 0 0 8px currentColor;
+  }
+  .stat-value.cyan{ color: var(--neon-cyan); }
+  .stat-value.magenta{ color: var(--neon-magenta); }
+  .stat-value.yellow{ color: var(--neon-yellow); }
+  .stat-value.danger{ color: var(--danger); }
+
+  .stat-label{
+    font-size: 0.68rem;
+    letter-spacing: 0.12rem;
+    opacity: 0.65;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Board ---------- */
+  .board-wrap{
+    display: flex;
+    justify-content: center;
+  }
+
+  #board{
+    background: var(--bg-panel);
+    border: 2px solid var(--neon-purple);
+    box-shadow: 0 0 12px rgba(139,47,255,0.5), 0 0 40px rgba(0,255,242,0.08) inset;
+    border-radius: 4px;
+    touch-action: none;
+    cursor: grab;
+    display: block;
+  }
+  #board:active{ cursor: grabbing; }
+
+  #next-canvas, #hold-canvas{
+    background: var(--bg-panel);
+    border: 1px solid var(--grid-line);
+    border-radius: 4px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* ---------- Buttons / controls ---------- */
+  .btn-cyber{
+    background: transparent;
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    border-radius: 4px;
+    padding: 0.5rem 0.7rem;
+    transition: all 0.15s ease;
+  }
+  .btn-cyber:hover, .btn-cyber:focus{
+    background: rgba(0,255,242,0.12);
+    color: #fff;
+    box-shadow: 0 0 10px var(--neon-cyan);
+  }
+  .btn-cyber:active{ transform: scale(0.95); }
+
+  .btn-cyber.magenta{ border-color: var(--neon-magenta); color: var(--neon-magenta); }
+  .btn-cyber.magenta:hover{ background: rgba(255,47,208,0.14); box-shadow: 0 0 10px var(--neon-magenta); }
+
+  .btn-cyber.big{
+    font-size: 1.1rem;
+    padding: 0.65rem 1rem;
+  }
+
+  .touch-controls{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    max-width: 320px;
+    margin: 0.8rem auto 0;
+  }
+  .touch-controls button{ font-size: 1.3rem; padding: 0.7rem 0; }
+
+  select.form-select, input[type=range]{
+    background: var(--bg-panel);
+    border: 1px solid var(--grid-line);
+    color: var(--text-bright);
+  }
+  select.form-select:focus{
+    background: var(--bg-panel);
+    color: var(--text-bright);
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 0 0.2rem rgba(0,255,242,0.15);
+  }
+  .form-range::-webkit-slider-thumb{ background: var(--neon-cyan); }
+  .form-range::-moz-range-thumb{ background: var(--neon-cyan); }
+
+  .form-label-cyber{
+    font-size: 0.7rem;
+    letter-spacing: 0.1rem;
+    color: var(--neon-magenta);
+    text-transform: uppercase;
+  }
+
+  /* ---------- Overlay ---------- */
+  .overlay{
+    position: fixed; inset: 0;
+    background: rgba(2,3,8,0.88);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50;
+    backdrop-filter: blur(2px);
+  }
+  .overlay-card{
+    text-align: center;
+    padding: 2rem 2.4rem;
+    border: 1px solid var(--neon-cyan);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    box-shadow: 0 0 30px rgba(0,255,242,0.35);
+    max-width: 90vw;
+  }
+  .overlay-card h2{
+    font-family: 'Orbitron', sans-serif;
+    color: var(--neon-magenta);
+    text-shadow: 0 0 10px var(--neon-magenta);
+    letter-spacing: 0.15rem;
+  }
+
+  footer.cyber-footer{
+    text-align: center;
+    font-size: 0.7rem;
+    opacity: 0.45;
+    letter-spacing: 0.1rem;
+    margin-top: 2rem;
+  }
+
+  .badge-cyber{
+    border: 1px solid var(--grid-line);
+    color: var(--text-bright);
+    font-weight: 400;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+  }
+
+  hr.hr-cyber{ border-top: 1px dashed var(--grid-line); opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="arcade-header">
+  <h1 class="glitch-title" data-text="TETRIS_CIBERPUNK">TETRIS_CIBERPUNK</h1>
+  <div class="subtitle">// bloques caen &nbsp;·&nbsp; líneas se rompen &nbsp;·&nbsp; puntaje sube //</div>
+</div>
+
+<div class="container-fluid px-2 px-md-4">
+  <div class="row g-3 justify-content-center">
+
+    <!-- LEFT: Hold + Difficulty -->
+    <div class="col-12 col-md-3 col-lg-3 order-2 order-md-1">
+      <div class="panel mb-3">
+        <div class="panel-title">🔒 Reserva (C)</div>
+        <canvas id="hold-canvas" width="100" height="100"></canvas>
+      </div>
+
+      <div class="panel mb-3">
+        <div class="panel-title">⚙️ Dificultad</div>
+
+        <label class="form-label-cyber mt-1">Velocidad de caída</label>
+        <select id="sel-speed" class="form-select form-select-sm mb-2">
+          <option value="easy">Lenta</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Rápida</option>
+          <option value="insane">Extrema</option>
+        </select>
+
+        <label class="form-label-cyber">Tipos de piezas</label>
+        <select id="sel-pieces" class="form-select form-select-sm mb-2">
+          <option value="all" selected>Las 7 clásicas</option>
+          <option value="simple">Solo I / O / L / T</option>
+          <option value="chaos">Sin repetir + aleatorio puro</option>
+        </select>
+
+        <label class="form-label-cyber">Paleta de colores</label>
+        <select id="sel-palette" class="form-select form-select-sm mb-2">
+          <option value="neon" selected>Neón clásico</option>
+          <option value="vapor">Vaporwave</option>
+          <option value="mono">Mono cian</option>
+          <option value="danger">Alerta roja</option>
+        </select>
+
+        <label class="form-label-cyber">Duración de partida</label>
+        <select id="sel-time" class="form-select form-select-sm">
+          <option value="60">1 min</option>
+          <option value="120" selected>2 min</option>
+          <option value="180">3 min</option>
+          <option value="0">Sin límite</option>
+        </select>
+      </div>
+
+      <div class="d-none d-md-block panel">
+        <div class="panel-title">⌨️ Controles</div>
+        <div style="font-size:0.72rem; line-height:1.6; opacity:0.85;">
+          ← → mover &nbsp;|&nbsp; ↓ bajar<br>
+          ↑ / X rotar &nbsp;|&nbsp; Z rotar inv.<br>
+          ESPACIO caída rápida<br>
+          C reservar &nbsp;|&nbsp; P pausa<br>
+          🖱️ arrastra = mover, clic = rotar
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: Board -->
+    <div class="col-12 col-md-6 col-lg-5 order-1 order-md-2">
+      <div class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+      </div>
+
+      <div class="touch-controls d-md-none">
+        <button class="btn-cyber" id="btn-left">◀</button>
+        <button class="btn-cyber magenta" id="btn-rotate">⟳</button>
+        <button class="btn-cyber" id="btn-right">▶</button>
+        <button class="btn-cyber" id="btn-hold">🔒</button>
+        <button class="btn-cyber" id="btn-down">▼</button>
+        <button class="btn-cyber magenta" id="btn-drop">⤓</button>
+      </div>
+
+      <div class="d-flex justify-content-center gap-2 mt-3">
+        <button class="btn-cyber big" id="btn-start">▶ INICIAR</button>
+        <button class="btn-cyber big magenta" id="btn-pause">⏸ PAUSA</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Stats + Next -->
+    <div class="col-12 col-md-3 col-lg-3 order-3">
+      <div class="panel mb-3">
+        <div class="panel-title">▶ Siguiente</div>
+        <canvas id="next-canvas" width="100" height="100"></canvas>
+      </div>
+
+      <div class="panel mb-3">
+        <div class="row text-center g-2">
+          <div class="col-6">
+            <div class="stat-label">Puntaje</div>
+            <div class="stat-value cyan" id="stat-score">0</div>
+          </div>
+          <div class="col-6">
+            <div class="stat-label">Nivel</div>
+            <div class="stat-value magenta" id="stat-level">1</div>
+          </div>
+          <div class="col-6">
+            <div class="stat-label">Líneas</div>
+            <div class="stat-value yellow" id="stat-lines">0</div>
+          </div>
+          <div class="col-6">
+            <div class="stat-label">Tiempo</div>
+            <div class="stat-value danger" id="stat-time">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🏆 Récord local</div>
+        <div class="stat-value yellow" id="stat-best">0</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer class="cyber-footer">SYSTEM://TETRIS.CIBERPUNK.V1 — proyecto académico, un solo archivo</footer>
+
+<!-- Overlay for start / pause / game over -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h2 id="overlay-title">TETRIS CIBERPUNK</h2>
+    <p id="overlay-msg" style="opacity:0.8; font-size:0.85rem;">Ajusta la dificultad y presiona INICIAR para comenzar.</p>
+    <button class="btn-cyber big" id="overlay-btn">▶ INICIAR</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     CONFIG / CONSTANTS
+  ========================================================= */
+  const COLS = 10, ROWS = 20;
+  const boardCanvas = document.getElementById('board');
+  const ctx = boardCanvas.getContext('2d');
+  const nextCanvas = document.getElementById('next-canvas');
+  const nextCtx = nextCanvas.getContext('2d');
+  const holdCanvas = document.getElementById('hold-canvas');
+  const holdCtx = holdCanvas.getContext('2d');
+
+  let CELL = boardCanvas.width / COLS; // recalculated on resize
+
+  const PALETTES = {
+    neon:  { I:'#00fff2', O:'#f9f002', T:'#ff2fd0', S:'#39ff88', Z:'#ff2f4e', J:'#3f7bff', L:'#ff9d2f' },
+    vapor: { I:'#7bf9ff', O:'#ffd1f7', T:'#c86bff', S:'#7bffb0', Z:'#ff8fc6', J:'#8fa8ff', L:'#ffc98f' },
+    mono:  { I:'#00fff2', O:'#5be9e0', T:'#8ff5ee', S:'#22cfcf', Z:'#00b3ad', J:'#48d8d3', L:'#0ee0d6' },
+    danger:{ I:'#ff5c6c', O:'#ff2f4e', T:'#ff8c9e', S:'#ff3860', Z:'#c40023', J:'#ff6b81', L:'#ff97a6' }
+  };
+
+  const SPEED_MS = { easy: 900, normal: 620, hard: 380, insane: 220 };
+
+  // Standard 7 tetrominoes (SRS-like simple rotation via matrices)
+  const SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O: [[1,1],[1,1]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]]
+  };
+
+  const ALL_KEYS = Object.keys(SHAPES);
+  const SIMPLE_KEYS = ['I','O','L','T'];
+
+  /* =========================================================
+     STATE
+  ========================================================= */
+  let grid, current, next, hold, canHold;
+  let score, level, linesCleared, timeLeft, timeLimit, elapsed;
+  let dropInterval, dropTimer, gameTimer, running, paused, gameOver;
+  let bag = [];
+  let palette = PALETTES.neon;
+  let pieceSet = ALL_KEYS;
+  let best = Number(localStorage.getItem('tetrisCyberBest') || 0);
+
+  document.getElementById('stat-best').textContent = best;
+
+  /* =========================================================
+     RESPONSIVE CANVAS SIZING
+  ========================================================= */
+  function resizeCanvas(){
+    const wrap = document.querySelector('.board-wrap');
+    const maxW = Math.min(wrap.clientWidth, 340);
+    const w = Math.floor(maxW / COLS) * COLS;
+    const h = w * 2;
+    boardCanvas.style.width = w + 'px';
+    boardCanvas.style.height = h + 'px';
+    boardCanvas.width = w;
+    boardCanvas.height = h;
+    CELL = w / COLS;
+    draw();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  /* =========================================================
+     BAG RANDOMIZER
+  ========================================================= */
+  function refillBag(){
+    const mode = document.getElementById('sel-pieces').value;
+    pieceSet = mode === 'simple' ? SIMPLE_KEYS : ALL_KEYS;
+    if(mode === 'chaos'){
+      bag.push(pieceSet[Math.floor(Math.random()*pieceSet.length)]);
+      return;
+    }
+    // 7-bag style shuffle (or 4-bag for simple) so pieces don't repeat too much
+    let b = [...pieceSet];
+    for(let i=b.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [b[i],b[j]] = [b[j],b[i]];
+    }
+    bag.push(...b);
+  }
+
+  function nextPieceType(){
+    if(bag.length === 0) refillBag();
+    return bag.shift();
+  }
+
+  function spawnPiece(type){
+    const shape = SHAPES[type].map(row => [...row]);
+    return {
+      type,
+      shape,
+      color: palette[type],
+      row: 0,
+      col: Math.floor((COLS - shape[0].length) / 2)
+    };
+  }
+
+  /* =========================================================
+     GAME SETUP
+  ========================================================= */
+  function newGame(){
+    grid = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+    score = 0; level = 1; linesCleared = 0;
+    palette = PALETTES[document.getElementById('sel-palette').value];
+    bag = [];
+    hold = null; canHold = true;
+    current = spawnPiece(nextPieceType());
+    next = spawnPiece(nextPieceType());
+    timeLimit = Number(document.getElementById('sel-time').value);
+    timeLeft = timeLimit;
+    elapsed = 0;
+    dropInterval = SPEED_MS[document.getElementById('sel-speed').value];
+    updateStats();
+    resizeCanvas();
+    drawNext();
+    drawHold();
+  }
+
+  function updateStats(){
+    document.getElementById('stat-score').textContent = score;
+    document.getElementById('stat-level').textContent = level;
+    document.getElementById('stat-lines').textContent = linesCleared;
+    const t = timeLimit > 0 ? timeLeft : elapsed;
+    const m = String(Math.floor(t/60)).padStart(2,'0');
+    const s = String(t%60).padStart(2,'0');
+    document.getElementById('stat-time').textContent = m + ':' + s;
+  }
+
+  /* =========================================================
+     COLLISION / MOVEMENT
+  ========================================================= */
+  function collides(shape, row, col){
+    for(let r=0;r<shape.length;r++){
+      for(let c=0;c<shape[r].length;c++){
+        if(!shape[r][c]) continue;
+        const gr = row + r, gc = col + c;
+        if(gc < 0 || gc >= COLS || gr >= ROWS) return true;
+        if(gr >= 0 && grid[gr][gc]) return true;
+      }
+    }
+    return false;
+  }
+
+  function rotateMatrix(shape, dir){
+    const n = shape.length;
+    const m = shape[0].length;
+    let res = Array.from({length:m}, () => Array(n).fill(0));
+    for(let r=0;r<n;r++){
+      for(let c=0;c<m;c++){
+        if(dir === 1) res[c][n-1-r] = shape[r][c];
+        else res[m-1-c][r] = shape[r][c];
+      }
+    }
+    return res;
+  }
+
+  function tryRotate(dir){
+    if(!running || paused) return;
+    const rotated = rotateMatrix(current.shape, dir);
+    const kicks = [0, -1, 1, -2, 2];
+    for(const k of kicks){
+      if(!collides(rotated, current.row, current.col + k)){
+        current.shape = rotated;
+        current.col += k;
+        draw();
+        return;
+      }
+    }
+  }
+
+  function move(dr, dc){
+    if(!running || paused) return false;
+    if(!collides(current.shape, current.row + dr, current.col + dc)){
+      current.row += dr;
+      current.col += dc;
+      draw();
+      return true;
+    }
+    return false;
+  }
+
+  function hardDrop(){
+    if(!running || paused) return;
+    let d = 0;
+    while(!collides(current.shape, current.row + d + 1, current.col)) d++;
+    current.row += d;
+    score += d * 2;
+    lockPiece();
+  }
+
+  function holdPiece(){
+    if(!running || paused || !canHold) return;
+    canHold = false;
+    if(hold === null){
+      hold = current.type;
+      current = next;
+      current.row = 0;
+      current.col = Math.floor((COLS - current.shape[0].length) / 2);
+      next = spawnPiece(nextPieceType());
+    } else {
+      const tmp = hold;
+      hold = current.type;
+      current = spawnPiece(tmp);
+    }
+    drawHold();
+    drawNext();
+    draw();
+  }
+
+  function lockPiece(){
+    const shape = current.shape;
+    for(let r=0;r<shape.length;r++){
+      for(let c=0;c<shape[r].length;c++){
+        if(shape[r][c]){
+          const gr = current.row + r, gc = current.col + c;
+          if(gr < 0){ endGame(); return; }
+          grid[gr][gc] = current.color;
+        }
+      }
+    }
+    clearLines();
+    current = next;
+    next = spawnPiece(nextPieceType());
+    canHold = true;
+    drawNext();
+
+    if(collides(current.shape, current.row, current.col)){
+      endGame();
+      return;
+    }
+    draw();
+  }
+
+  function clearLines(){
+    let cleared = 0;
+    for(let r = ROWS-1; r >= 0; r--){
+      if(grid[r].every(cell => cell)){
+        grid.splice(r,1);
+        grid.unshift(Array(COLS).fill(null));
+        cleared++;
+        r++;
+      }
+    }
+    if(cleared > 0){
+      const points = [0, 100, 300, 500, 800][cleared] * level;
+      score += points;
+      linesCleared += cleared;
+      level = 1 + Math.floor(linesCleared / 10);
+      dropInterval = Math.max(120, SPEED_MS[document.getElementById('sel-speed').value] - (level-1)*40);
+      restartDropTimer();
+      updateStats();
+      flashScore();
+    }
+  }
+
+  function flashScore(){
+    const el = document.getElementById('stat-score');
+    el.style.transition = 'none';
+    el.style.textShadow = '0 0 20px #fff, 0 0 30px var(--neon-yellow)';
+    requestAnimationFrame(() => {
+      el.style.transition = 'text-shadow 0.4s ease';
+      el.style.textShadow = '';
+    });
+  }
+
+  /* =========================================================
+     DRAWING
+  ========================================================= */
+  function drawCell(context, r, c, color, cell){
+    const x = c*cell, y = r*cell;
+    context.fillStyle = color;
+    context.fillRect(x+1, y+1, cell-2, cell-2);
+    context.strokeStyle = 'rgba(255,255,255,0.25)';
+    context.lineWidth = 1;
+    context.strokeRect(x+1, y+1, cell-2, cell-2);
+    // glow
+    context.save();
+    context.shadowColor = color;
+    context.shadowBlur = cell*0.4;
+    context.strokeStyle = color;
+    context.strokeRect(x+1, y+1, cell-2, cell-2);
+    context.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,boardCanvas.width, boardCanvas.height);
+
+    // grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    for(let c=0;c<=COLS;c++){
+      ctx.beginPath(); ctx.moveTo(c*CELL,0); ctx.lineTo(c*CELL, ROWS*CELL); ctx.stroke();
+    }
+    for(let r=0;r<=ROWS;r++){
+      ctx.beginPath(); ctx.moveTo(0,r*CELL); ctx.lineTo(COLS*CELL, r*CELL); ctx.stroke();
+    }
+
+    // locked cells
+    for(let r=0;r<ROWS;r++){
+      for(let c=0;c<COLS;c++){
+        if(grid[r][c]) drawCell(ctx, r, c, grid[r][c], CELL);
+      }
+    }
+
+    if(!current) return;
+
+    // ghost piece
+    let ghostRow = current.row;
+    while(!collides(current.shape, ghostRow+1, current.col)) ghostRow++;
+    ctx.globalAlpha = 0.18;
+    for(let r=0;r<current.shape.length;r++){
+      for(let c=0;c<current.shape[r].length;c++){
+        if(current.shape[r][c] && ghostRow+r >= 0){
+          drawCell(ctx, ghostRow+r, current.col+c, current.color, CELL);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // current piece
+    for(let r=0;r<current.shape.length;r++){
+      for(let c=0;c<current.shape[r].length;c++){
+        if(current.shape[r][c] && current.row+r >= 0){
+          drawCell(ctx, current.row+r, current.col+c, current.color, CELL);
+        }
+      }
+    }
+  }
+
+  function drawPreview(context, canvas, type){
+    context.clearRect(0,0,canvas.width, canvas.height);
+    if(!type) return;
+    const shape = SHAPES[type];
+    const cell = Math.floor(canvas.width / 5);
+    const offX = (canvas.width - shape[0].length*cell)/2;
+    const offY = (canvas.height - shape.length*cell)/2;
+    context.save();
+    context.translate(offX, offY);
+    for(let r=0;r<shape.length;r++){
+      for(let c=0;c<shape[r].length;c++){
+        if(shape[r][c]) drawCell(context, r, c, palette[type], cell);
+      }
+    }
+    context.restore();
+  }
+
+  function drawNext(){ drawPreview(nextCtx, nextCanvas, next ? next.type : null); }
+  function drawHold(){ drawPreview(holdCtx, holdCanvas, hold); }
+
+  /* =========================================================
+     LOOP / TIMERS
+  ========================================================= */
+  function restartDropTimer(){
+    clearInterval(dropTimer);
+    dropTimer = setInterval(() => {
+      if(!running || paused) return;
+      if(!move(1,0)){
+        lockPiece();
+      }
+    }, dropInterval);
+  }
+
+  function startGameClock(){
+    clearInterval(gameTimer);
+    gameTimer = setInterval(() => {
+      if(!running || paused) return;
+      elapsed++;
+      if(timeLimit > 0){
+        timeLeft--;
+        if(timeLeft <= 0){ updateStats(); endGame(); return; }
+      }
+      updateStats();
+    }, 1000);
+  }
+
+  function startGame(){
+    newGame();
+    running = true; paused = false; gameOver = false;
+    hideOverlay();
+    restartDropTimer();
+    startGameClock();
+    draw();
+  }
+
+  function togglePause(){
+    if(!running || gameOver) return;
+    paused = !paused;
+    if(paused){
+      showOverlay('PAUSA', 'Presiona reanudar o la tecla P para continuar.', '▶ REANUDAR');
+    } else {
+      hideOverlay();
+    }
+  }
+
+  function endGame(){
+    running = false; gameOver = true;
+    clearInterval(dropTimer); clearInterval(gameTimer);
+    if(score > best){
+      best = score;
+      localStorage.setItem('tetrisCyberBest', best);
+      document.getElementById('stat-best').textContent = best;
+    }
+    showOverlay('GAME OVER', `Puntaje final: ${score} · Líneas: ${linesCleared}`, '↻ JUGAR DE NUEVO');
+  }
+
+  /* =========================================================
+     OVERLAY
+  ========================================================= */
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayMsg = document.getElementById('overlay-msg');
+  const overlayBtn = document.getElementById('overlay-btn');
+
+  function showOverlay(title, msg, btnLabel){
+    overlayTitle.textContent = title;
+    overlayMsg.textContent = msg;
+    overlayBtn.textContent = btnLabel;
+    overlay.style.display = 'flex';
+  }
+  function hideOverlay(){ overlay.style.display = 'none'; }
+
+  overlayBtn.addEventListener('click', () => {
+    if(!running || gameOver){ startGame(); }
+    else { togglePause(); }
+  });
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+
+  /* =========================================================
+     KEYBOARD CONTROLS
+  ========================================================= */
+  document.addEventListener('keydown', (e) => {
+    switch(e.key){
+      case 'ArrowLeft': move(0,-1); e.preventDefault(); break;
+      case 'ArrowRight': move(0,1); e.preventDefault(); break;
+      case 'ArrowDown': if(move(1,0)){ score += 1; updateStats(); } e.preventDefault(); break;
+      case 'ArrowUp': case 'x': case 'X': tryRotate(1); e.preventDefault(); break;
+      case 'z': case 'Z': tryRotate(-1); e.preventDefault(); break;
+      case ' ': hardDrop(); e.preventDefault(); break;
+      case 'c': case 'C': holdPiece(); break;
+      case 'p': case 'P': togglePause(); break;
+    }
+  });
+
+  /* =========================================================
+     TOUCH ON-SCREEN BUTTONS
+  ========================================================= */
+  document.getElementById('btn-left').addEventListener('click', () => move(0,-1));
+  document.getElementById('btn-right').addEventListener('click', () => move(0,1));
+  document.getElementById('btn-down').addEventListener('click', () => { if(move(1,0)){ score+=1; updateStats(); } });
+  document.getElementById('btn-rotate').addEventListener('click', () => tryRotate(1));
+  document.getElementById('btn-drop').addEventListener('click', hardDrop);
+  document.getElementById('btn-hold').addEventListener('click', holdPiece);
+
+  /* =========================================================
+     MOUSE DRAG (lateral) + CLICK TO ROTATE on board
+  ========================================================= */
+  let dragging = false, dragStartX = 0, dragAccumCol = 0, dragMoved = false;
+
+  boardCanvas.addEventListener('mousedown', (e) => {
+    dragging = true; dragMoved = false;
+    dragStartX = e.clientX;
+    dragAccumCol = 0;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if(!dragging || !running || paused) return;
+    const dx = e.clientX - dragStartX;
+    const colsMoved = Math.trunc(dx / CELL);
+    if(colsMoved !== dragAccumCol){
+      const delta = colsMoved - dragAccumCol;
+      dragAccumCol = colsMoved;
+      dragMoved = true;
+      move(0, delta);
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if(dragging && !dragMoved){
+      tryRotate(1); // treat as click
+    }
+    dragging = false;
+  });
+
+  /* Touch drag directly on the board (equivalent gesture) */
+  let touchStartX = null, touchAccumCol = 0, touchStartY = null, touchMoved = false;
+  boardCanvas.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    touchStartX = t.clientX; touchStartY = t.clientY;
+    touchAccumCol = 0; touchMoved = false;
+  }, {passive:true});
+
+  boardCanvas.addEventListener('touchmove', (e) => {
+    if(touchStartX === null || !running || paused) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const colsMoved = Math.trunc(dx / CELL);
+    if(colsMoved !== touchAccumCol){
+      move(0, colsMoved - touchAccumCol);
+      touchAccumCol = colsMoved;
+      touchMoved = true;
+    }
+    if(dy > CELL*1.5){
+      hardDrop();
+      touchStartX = null;
+    }
+  }, {passive:true});
+
+  boardCanvas.addEventListener('touchend', () => {
+    if(!touchMoved) tryRotate(1);
+    touchStartX = null;
+  });
+
+  /* =========================================================
+     INIT
+  ========================================================= */
+  newGame();
+  resizeCanvas();
+  showOverlay('TETRIS CIBERPUNK', 'Ajusta la dificultad y presiona INICIAR para comenzar.', '▶ INICIAR');
+
+})();
+</script>
+</body>
+</html>
